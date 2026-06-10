@@ -1,0 +1,11 @@
+**/node_modules
+*/node_modules
+node_modules
+.*
+*/.*
+!.env
+dist
+service/node_modules
+backend/.venv
+backend/__pycache__
+backend/app/__pycache__

@@ -1,0 +1,5 @@
+# pnpm 构建脚本白名单配置
+# Docker 构建前端镜像时，允许 esbuild 与 vue-demi 执行安装脚本。
+allowBuilds:
+  esbuild: true
+  vue-demi: true

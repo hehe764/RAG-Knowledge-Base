@@ -1,0 +1,53 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+.DS_Store
+dist
+dist-ssr
+coverage
+*.local
+
+/cypress/videos/
+/cypress/screenshots/
+
+# Editor directories and files
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.idea
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Frontend environment files
+/.env
+/.env.*
+!/.env.example
+
+# Backend environment files
+/backend/.env
+/backend/.env.*
+!/backend/.env.example
+
+# Python virtualenv and cache
+/backend/.venv/
+/backend/**/__pycache__/
+/backend/**/*.pyc
+/backend/.pytest_cache/
+/backend/.mypy_cache/
+/backend/.ruff_cache/
+/backend/.coverage
+
+# Backend local build artifacts
+/backend/rag_knowledge_backend.egg-info/
+/backend/uploads/
+/uploads/
