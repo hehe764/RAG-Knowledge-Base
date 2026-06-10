@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
+import { getLocalState, setLocalState } from './helper'
 import type { ConversationDetailPayload, ConversationPayload, MessagePayload, SourcePayload } from '@/api'
 import { fetchConversationDetail, fetchConversations, fetchCreateConversation, fetchDeleteConversation } from '@/api'
-import { getLocalState, setLocalState } from './helper'
 
 /**
  * 将后端来源结构映射为前端结构。

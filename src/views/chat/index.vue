@@ -1,14 +1,14 @@
 <script setup lang='ts'>
 import type { Ref } from 'vue'
-import type { ChatStreamPayload, SourcePayload } from '@/api'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { NButton, NInput, useDialog, useMessage } from 'naive-ui'
 import { toPng } from 'html-to-image'
 import { Message } from './components'
+import HeaderComponent from './components/Header/index.vue'
 import { useScroll } from './hooks/useScroll'
 import { useUsingContext } from './hooks/useUsingContext'
-import HeaderComponent from './components/Header/index.vue'
+import type { ChatStreamPayload, SourcePayload } from '@/api'
 import { HoverButton, SvgIcon } from '@/components/common'
 import { useBasicLayout } from '@/hooks/useBasicLayout'
 import { fetchChatStream } from '@/api'
@@ -79,8 +79,8 @@ function mapStreamSource(source: SourcePayload): Chat.SourceRef {
   }
 }
 
-function handleSubmit() {
-  void sendMessage(prompt.value)
+async function handleSubmit() {
+  await sendMessage(prompt.value)
 }
 
 async function sendMessage(rawPrompt: string) {

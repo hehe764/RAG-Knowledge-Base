@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
+import { getToken, removeToken, setToken } from './helper'
 import type { SessionPayload } from '@/api'
 import { fetchLogin, fetchLogout, fetchSession } from '@/api'
-import { getToken, removeToken, setToken } from './helper'
 import { store } from '@/store/helper'
 
 export interface AuthState {
