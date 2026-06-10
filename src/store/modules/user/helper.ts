@@ -1,5 +1,5 @@
 import { ss } from '@/utils/storage'
-import avatar from '@/assets/avatar.jpg'
+import avatar from '@/assets/user-avatar.png'
 
 const LOCAL_NAME = 'userStorage'
 
@@ -17,15 +17,33 @@ export function defaultSetting(): UserState {
   return {
     userInfo: {
       avatar,
-      name: '知识库助手',
-      description: '单用户 RAG 知识库问答系统',
+      name: '灵境助手',
+      description: '沉浸式知识库问答体验',
     },
   }
 }
 
 export function getLocalState(): UserState {
   const localSetting: UserState | undefined = ss.get(LOCAL_NAME)
-  return { ...defaultSetting(), ...localSetting }
+  const defaults = defaultSetting()
+  const mergedUserInfo = {
+    ...defaults.userInfo,
+    ...(localSetting?.userInfo ?? {}),
+  }
+
+  // 兼容旧版本默认头像路径，避免升级后继续显示历史内置头像。
+  if (
+    typeof mergedUserInfo.avatar !== 'string'
+    || mergedUserInfo.avatar.trim() === ''
+    || /(^|\/)avatar(-[a-z0-9]+)?\.jpg$/i.test(mergedUserInfo.avatar)
+  )
+    mergedUserInfo.avatar = defaults.userInfo.avatar
+
+  return {
+    ...defaults,
+    ...localSetting,
+    userInfo: mergedUserInfo,
+  }
 }
 
 export function setLocalState(setting: UserState): void {
