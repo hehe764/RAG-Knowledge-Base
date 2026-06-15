@@ -110,30 +110,17 @@ async function sendMessage(rawPrompt: string) {
       conversationId: currentConversationId,
       useContext: usingContext.value,
       signal: controller.signal,
-      onDownloadProgress: ({ event }) => {
-        const xhr = event.target as XMLHttpRequest
-        const { responseText } = xhr
-        const lastIndex = responseText.lastIndexOf('\n', responseText.length - 2)
-        let chunk = responseText
-        if (lastIndex !== -1)
-          chunk = responseText.substring(lastIndex)
-
-        try {
-          const data = JSON.parse(chunk) as ChatStreamPayload
-          chatStore.updateAssistantMessage(currentConversationId!, {
-            messageId: data.messageId,
-            placeholderId,
-            text: data.text,
-            done: data.done,
-            error: data.error,
-            sources: (data.sources ?? []).map(mapStreamSource),
-            requestPrompt: message,
-          })
-          scrollToBottomIfAtBottom()
-        }
-        catch {
-          // Ignore partial JSON fragments until the stream yields a full payload.
-        }
+      onChunk: (data: ChatStreamPayload) => {
+        chatStore.updateAssistantMessage(currentConversationId!, {
+          messageId: data.messageId,
+          placeholderId,
+          text: data.text,
+          done: data.done,
+          error: data.error,
+          sources: (data.sources ?? []).map(mapStreamSource),
+          requestPrompt: message,
+        })
+        scrollToBottomIfAtBottom()
       },
     })
 

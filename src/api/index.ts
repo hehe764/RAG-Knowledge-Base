@@ -1,5 +1,5 @@
-import type { AxiosProgressEvent, GenericAbortSignal } from 'axios'
 import { get, post } from '@/utils/request'
+import { useAuthStoreWithout } from '@/store/modules/auth'
 
 export interface AuthUserPayload {
   id: number
@@ -71,6 +71,67 @@ export interface ChatStreamPayload {
   sources: SourcePayload[]
   done: boolean
   error: boolean
+}
+
+interface FetchErrorPayload {
+  detail?: string
+  message?: string
+}
+
+/**
+ * 统一处理流式接口失败响应，并清理失效登录态。
+ */
+async function resolveStreamError(response: globalThis.Response) {
+  if (response.status === 401) {
+    const authStore = useAuthStoreWithout()
+    authStore.removeToken()
+    authStore.setSession({ authenticated: false, user: null })
+  }
+
+  let errorMessage = `请求失败：${response.status}`
+
+  try {
+    const data = await response.json() as FetchErrorPayload
+    errorMessage = data.detail || data.message || errorMessage
+  }
+  catch {
+    // Ignore invalid JSON error payloads and use the fallback message.
+  }
+
+  throw new Error(errorMessage)
+}
+
+/**
+ * 逐行解析 NDJSON 流，并在每条完整消息到达时触发回调。
+ */
+async function consumeNdjsonStream(
+  stream: ReadableStream<Uint8Array>,
+  onChunk?: (payload: ChatStreamPayload) => void,
+) {
+  const reader = stream.getReader()
+  const decoder = new TextDecoder('utf-8')
+  let buffer = ''
+
+  while (true) {
+    const { value, done } = await reader.read()
+    if (done)
+      break
+
+    buffer += decoder.decode(value, { stream: true })
+    const lines = buffer.split('\n')
+    buffer = lines.pop() || ''
+
+    for (const line of lines) {
+      const trimmed = line.trim()
+      if (!trimmed)
+        continue
+      onChunk?.(JSON.parse(trimmed) as ChatStreamPayload)
+    }
+  }
+
+  const remain = `${buffer}${decoder.decode()}`
+  if (remain.trim())
+    onChunk?.(JSON.parse(remain.trim()) as ChatStreamPayload)
 }
 
 /**
@@ -146,19 +207,38 @@ export function fetchChatStream(params: {
   prompt: string
   conversationId?: string
   useContext: boolean
-  signal?: GenericAbortSignal
-  onDownloadProgress?: (progressEvent: AxiosProgressEvent) => void
+  signal?: AbortSignal
+  onChunk?: (payload: ChatStreamPayload) => void
 }) {
-  return post<string>({
-    url: '/chat/stream',
-    data: {
+  const authStore = useAuthStoreWithout()
+
+  return fetch(`${import.meta.env.VITE_GLOB_API_URL}/chat/stream`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(authStore.token ? { Authorization: `Bearer ${authStore.token}` } : {}),
+    },
+    body: JSON.stringify({
       prompt: params.prompt,
       conversation_id: params.conversationId,
       use_context: params.useContext,
-    },
+    }),
     signal: params.signal,
-    onDownloadProgress: params.onDownloadProgress,
   })
+    .then(async (response) => {
+      if (!response.ok)
+        await resolveStreamError(response)
+
+      if (!response.body)
+        throw new Error('流式响应体为空')
+
+      await consumeNdjsonStream(response.body, params.onChunk)
+    })
+    .catch((error: any) => {
+      if (params.signal?.aborted || error?.name === 'AbortError')
+        throw new Error('canceled')
+      throw error
+    })
 }
 
 /**
